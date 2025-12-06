@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkedIn Profile Scraper - WASM Edition</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 LinkedIn Profile Scraper</h1>
+            <p class="subtitle">High-performance browser-based scraping with WASM</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Control Panel -->
+            <section class="control-panel">
+                <div class="card">
+                    <h2>Configuration</h2>
+
+                    <div class="form-group">
+                        <label for="profileUrls">Profile URLs (one per line)</label>
+                        <textarea
+                            id="profileUrls"
+                            placeholder="https://www.linkedin.com/in/username1&#10;https://www.linkedin.com/in/username2&#10;https://www.linkedin.com/in/username3"
+                            rows="6"
+                        ></textarea>
+                        <div class="input-info">
+                            <span id="urlCount">0 URLs</span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rateLimit">Rate Limit (requests/min)</label>
+                            <input type="number" id="rateLimit" value="20" min="1" max="60">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="retryAttempts">Retry Attempts</label>
+                            <input type="number" id="retryAttempts" value="3" min="0" max="10">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="timeout">Timeout (seconds)</label>
+                            <input type="number" id="timeout" value="30" min="5" max="120">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="respectRobots" checked>
+                            Respect robots.txt
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="useCache" checked>
+                            Enable caching
+                        </label>
+                    </div>
+
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-primary">
+                            <span class="btn-icon">▶</span> Start Scraping
+                        </button>
+                        <button id="pauseBtn" class="btn btn-secondary" disabled>
+                            <span class="btn-icon">⏸</span> Pause
+                        </button>
+                        <button id="stopBtn" class="btn btn-danger" disabled>
+                            <span class="btn-icon">⏹</span> Stop
+                        </button>
+                        <button id="clearBtn" class="btn btn-outline">
+                            <span class="btn-icon">🗑</span> Clear Results
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Progress Section -->
+            <section class="progress-section">
+                <div class="card">
+                    <h2>Progress</h2>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalProfiles">0</div>
+                            <div class="stat-label">Total Profiles</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="completedProfiles">0</div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="failedProfiles">0</div>
+                            <div class="stat-label">Failed</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="currentRate">0/min</div>
+                            <div class="stat-label">Current Rate</div>
+                        </div>
+                    </div>
+
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressBar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-text" id="progressText">0%</div>
+                    </div>
+
+                    <div class="status-message" id="statusMessage">
+                        Ready to start scraping
+                    </div>
+
+                    <div class="time-estimate" id="timeEstimate"></div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section">
+                <div class="card">
+                    <div class="results-header">
+                        <h2>Results</h2>
+                        <div class="export-buttons">
+                            <button id="exportJsonBtn" class="btn btn-small btn-outline" disabled>
+                                📄 Export JSON
+                            </button>
+                            <button id="exportCsvBtn" class="btn btn-small btn-outline" disabled>
+                                📊 Export CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar">
+                        <input
+                            type="text"
+                            id="searchFilter"
+                            placeholder="🔍 Filter results..."
+                            class="filter-input"
+                        >
+                        <select id="statusFilter" class="filter-select">
+                            <option value="all">All Status</option>
+                            <option value="success">Success</option>
+                            <option value="failed">Failed</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+
+                    <div class="results-container" id="resultsContainer">
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <p>No results yet. Start scraping to see profiles here.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Activity Log -->
+            <section class="log-section">
+                <div class="card">
+                    <div class="log-header">
+                        <h2>Activity Log</h2>
+                        <button id="clearLogBtn" class="btn btn-small btn-outline">
+                            Clear Log
+                        </button>
+                    </div>
+                    <div class="log-container" id="logContainer">
+                        <div class="log-entry log-info">
+                            <span class="log-time">[00:00:00]</span>
+                            <span class="log-message">System initialized and ready</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>
+                <strong>Note:</strong> This tool is for educational purposes only.
+                Always respect LinkedIn's Terms of Service and robots.txt.
+            </p>
+            <p class="version">
+                WASM LinkedIn Scraper v1.0.0 |
+                <a href="https://github.com/yourusername/linkedin-scraper" target="_blank">GitHub</a>
+            </p>
+        </footer>
+    </div>
+
+    <!-- WASM Loading Indicator -->
+    <div id="wasmLoader" class="wasm-loader">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p>Loading WASM module...</p>
+        </div>
+    </div>
+
+    <!-- Error Modal -->
+    <div id="errorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚠️ Error</h3>
+                <button class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-body" id="errorModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="modalOkBtn">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js" type="module"></script>
+</body>
+</html>
